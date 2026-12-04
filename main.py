@@ -38,11 +38,21 @@ def check(line: str) -> None:
     """Fail loudly if the line would fail the competition gate."""
     if not line or not line.strip():
         raise ValueError("joke must not be empty or only whitespace")
+    if line != line.strip():
+        raise ValueError("joke must not have leading or trailing whitespace")
     if "\n" in line or "\r" in line:
         raise ValueError("joke must be exactly one sentence on one line")
     if not (1 <= len(line) <= GATE_MAX):
         raise ValueError(f"joke is {len(line)} chars, gate allows 1-{GATE_MAX}")
     line.encode("utf-8")  # raises if the text is not valid UTF-8
+    # Exactly one sentence: a sentence-ending mark may only appear as the
+    # final character. A mid-text period, "?" or "!" would mean a second
+    # sentence hiding inside the line, which the scorer counts as a fail.
+    for mark in ".?!":
+        if mark in line[:-1]:
+            raise ValueError(f"joke must be one sentence, found '{mark}' mid-text")
+    if line[-1] not in ".?!":
+        raise ValueError("joke must end with sentence-ending punctuation")
 
 
 def main() -> int:
